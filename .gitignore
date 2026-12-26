@@ -1,0 +1,13 @@
+# Data pegawai, sertifikat, dan cadangan jangan pernah diunggah
+data/*
+!data/.htaccess
+
+# Sisa versi lama, tidak dipakai
+aset/inter.woff2
+aset/spline-sans-mono.woff2
+
+# Bawaan Windows dan editor
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

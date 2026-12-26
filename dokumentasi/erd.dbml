@@ -1,0 +1,236 @@
+Project kompetensi_sdm {
+  database_type: 'MySQL'
+  Note: 'ERD Aplikasi Kompetensi SDM. Impor di dbdiagram.io'
+}
+
+Enum peran {
+  admin
+  pegawai
+}
+
+Enum jenis_impor {
+  jabatan
+  fungsi_penempatan
+  pelatihan
+  kebutuhan_pelatihan
+  pegawai
+  riwayat_pelatihan
+  standar_mansoskul
+  nilai_mansoskul
+}
+
+Enum sumber_data {
+  admin
+  pegawai
+  impor
+}
+
+Enum status_verifikasi {
+  menunggu
+  disetujui
+  ditolak
+}
+
+Enum kategori_kebutuhan {
+  mutlak
+  penting
+  perlu
+}
+
+Enum jenis_pelatihan {
+  teknis
+  mansoskul
+}
+
+Enum kelompok_kompetensi {
+  manajerial
+  sosial_kultural
+}
+
+Table fungsi_penempatan {
+  id int [pk, increment]
+  nama varchar(255) [unique, not null]
+  aktif boolean [not null, default: true]
+  Note: 'Tempat pegawai ditugaskan'
+}
+
+Table pegawai {
+  id int [pk, increment]
+  nip varchar(255) [unique, not null]
+  nama varchar(255) [not null]
+  email varchar(255)
+  jabatan_id int [not null]
+  fungsi_id int [not null]
+  aktif boolean [not null, default: true]
+  Note: 'Data induk pegawai'
+}
+
+Table pengguna {
+  id int [pk, increment]
+  pegawai_id int [unique]
+  username varchar(255) [unique, not null]
+  password_hash varchar(255) [not null]
+  peran peran [not null]
+  wajib_ganti_sandi boolean [not null, default: true]
+  aktif boolean [not null, default: true]
+  gagal_login int [not null]
+  dikunci_sampai datetime
+  login_terakhir datetime
+  Note: 'Akun login'
+}
+
+Table impor_data {
+  id int [pk, increment]
+  pengguna_id int [not null]
+  jenis jenis_impor [not null]
+  nama_berkas varchar(255) [not null]
+  baris_berhasil int [not null]
+  baris_gagal int [not null]
+  dibuat_pada datetime [not null]
+  Note: 'Riwayat unggah Excel'
+}
+
+Table log_aktivitas {
+  id int [pk, increment]
+  pengguna_id int [not null]
+  aksi varchar(255) [not null]
+  tabel varchar(255) [not null]
+  data_id int [not null]
+  perubahan json
+  dibuat_pada datetime [not null]
+  Note: 'Jejak perubahan data'
+}
+
+Table jabatan {
+  id int [pk, increment]
+  kode varchar(255) [unique, not null]
+  nama varchar(255) [not null]
+  jenjang varchar(255)
+  aktif boolean [not null, default: true]
+  Note: 'Daftar jabatan'
+}
+
+Table riwayat_pelatihan {
+  id int [pk, increment]
+  pegawai_id int [not null]
+  pelatihan_id int
+  nama_usulan varchar(255)
+  penyelenggara varchar(255)
+  tanggal_mulai date [not null]
+  tanggal_selesai date [not null]
+  jam_pelatihan int
+  nomor_sertifikat varchar(255)
+  berkas_sertifikat varchar(255)
+  sumber sumber_data [not null]
+  status status_verifikasi [not null]
+  catatan_admin text
+  diverifikasi_oleh int
+  diverifikasi_pada datetime
+  Note: 'Pelatihan yang pernah diikuti'
+}
+
+Table asesmen {
+  id int [pk, increment]
+  pegawai_id int [not null]
+  tanggal date [not null]
+  penyelenggara varchar(255)
+  berkas_laporan varchar(255)
+
+  indexes {
+    (pegawai_id, tanggal) [unique]
+  }
+  Note: 'Satu kali penilaian mansoskul'
+}
+
+Table nilai_mansoskul {
+  id int [pk, increment]
+  asesmen_id int [not null]
+  kompetensi_id int [not null]
+  nilai decimal(5,2) [not null]
+
+  indexes {
+    (asesmen_id, kompetensi_id) [unique]
+  }
+  Note: 'Nilai per kompetensi'
+}
+
+Table kebutuhan_pelatihan {
+  id int [pk, increment]
+  jabatan_id int [not null]
+  pelatihan_id int [not null]
+  kategori kategori_kebutuhan [not null]
+
+  indexes {
+    (jabatan_id, pelatihan_id) [unique]
+  }
+  Note: 'Pelatihan wajib tiap jabatan'
+}
+
+Table pelatihan {
+  id int [pk, increment]
+  kode varchar(255) [unique, not null]
+  nama varchar(255) [not null]
+  jenis jenis_pelatihan [not null]
+  jam_pelatihan int
+  masa_berlaku_bulan int
+  aktif boolean [not null, default: true]
+  Note: 'Katalog pelatihan'
+}
+
+Table rekomendasi_mansoskul {
+  id int [pk, increment]
+  kompetensi_id int [not null]
+  pelatihan_id int [not null]
+  gap_minimal decimal(5,2) [not null]
+  prioritas int [not null]
+
+  indexes {
+    (kompetensi_id, pelatihan_id) [unique]
+  }
+  Note: 'Pelatihan penutup gap'
+}
+
+Table kompetensi_mansoskul {
+  id int [pk, increment]
+  nama varchar(255) [unique, not null]
+  kelompok kelompok_kompetensi [not null]
+  urutan int [not null]
+  Note: 'Daftar kompetensi mansoskul'
+}
+
+Table standar_mansoskul {
+  id int [pk, increment]
+  jabatan_id int [not null]
+  kompetensi_id int [not null]
+  nilai_standar decimal(5,2) [not null]
+
+  indexes {
+    (jabatan_id, kompetensi_id) [unique]
+  }
+  Note: 'Nilai standar tiap jabatan'
+}
+
+Table pengaturan {
+  id int [pk, increment]
+  kunci varchar(255) [unique, not null]
+  nilai text
+  Note: 'Nama instansi, bobot, skala nilai'
+}
+
+Ref: pegawai.jabatan_id > jabatan.id
+Ref: pegawai.fungsi_id > fungsi_penempatan.id
+Ref: pengguna.pegawai_id - pegawai.id
+Ref: impor_data.pengguna_id > pengguna.id
+Ref: log_aktivitas.pengguna_id > pengguna.id
+Ref: riwayat_pelatihan.pegawai_id > pegawai.id
+Ref: riwayat_pelatihan.pelatihan_id > pelatihan.id
+Ref: riwayat_pelatihan.diverifikasi_oleh > pengguna.id
+Ref: asesmen.pegawai_id > pegawai.id
+Ref: nilai_mansoskul.asesmen_id > asesmen.id
+Ref: nilai_mansoskul.kompetensi_id > kompetensi_mansoskul.id
+Ref: kebutuhan_pelatihan.jabatan_id > jabatan.id
+Ref: kebutuhan_pelatihan.pelatihan_id > pelatihan.id
+Ref: rekomendasi_mansoskul.kompetensi_id > kompetensi_mansoskul.id
+Ref: rekomendasi_mansoskul.pelatihan_id > pelatihan.id
+Ref: standar_mansoskul.jabatan_id > jabatan.id
+Ref: standar_mansoskul.kompetensi_id > kompetensi_mansoskul.id

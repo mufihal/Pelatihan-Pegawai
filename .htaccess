@@ -1,0 +1,8 @@
+# Dipakai kalau aplikasi dipasang di Apache (XAMPP atau hosting)
+Options -Indexes
+DirectoryIndex index.php
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(data|inti)(/|$) - [F,L]
+RewriteRule ^(config\.php|router\.php|Mulai.*\.bat|README\.md|\..*)$ - [F,L]
+</IfModule>
